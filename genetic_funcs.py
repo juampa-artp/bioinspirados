@@ -38,6 +38,9 @@ def decode_chromosome(crom, x):
             "boots": crom[14],
             "construction_kit": crom[15],
             "tools": crom[16],
+            "num_purifier_pills": crom[17],
+            "num_tents": crom[18],
+            "num_radios": crom[19],
             "weight": weight,
             "volume": volume,
             "cost": cost,
@@ -102,9 +105,30 @@ def fx(solution):
 
     # Recompensar por llevar mas objetos
     for key, val in solution.items():
-        if key not in ["weight", "volume", "cost", "food", "water"]:
+        if key not in [
+            "weight",
+            "volume",
+            "cost",
+            "food",
+            "water",
+            "num_purifier_pills",
+            "num_tents",
+            "num_radios",
+        ]:
             if val == 1:
                 score += 50  # +50 por cada objeto llevado
+
+    # Bonificar por tener pastillas purificadoras
+    if solution["num_purifier_pills"] > 0:
+        score += solution["num_purifier_pills"] * 20
+
+    # Bonificar por tener tiendas de campaña
+    if solution["num_tents"] > 0:
+        score += solution["num_tents"] * 100
+
+    # Bonificar por tener radios
+    if solution["num_radios"] > 0:
+        score += solution["num_radios"] * 75
 
     return score
 
@@ -133,8 +157,10 @@ def mutacion(individuo, pmut=0.05):
     hijo = individuo[:]
     for i in range(len(hijo)):
         if random() < pmut:
-            if i + 1 in [12, 13]:
+            if i + 1 in [12, 13]:  # comida y agua
                 hijo[i] = max(0, min(30, hijo[i] + choice([-2, -1, 0, 1, 2])))
+            elif i + 1 in [18, 19, 20]:  # num_purifier_pills, num_tents, num_radios
+                hijo[i] = max(0, min(5, hijo[i] + choice([-1, 0, 1])))
             else:
                 hijo[i] = 1 - hijo[i]
     return hijo
@@ -156,13 +182,15 @@ def elitismo(poblacion, hijos, fv, data, n=3):
     return hijos
 
 
-def generacion(N: int, num_genes=17):
+def generacion(N: int, num_genes=20):
     P = []
     for _ in range(N):
         crom = []
         for i in range(1, num_genes + 1):
             if i in [12, 13]:  # comida y agua
                 crom.append(randint(0, 8))  # cantidad entera
+            elif i in [18, 19, 20]:  # num_purifier_pills, num_tents, num_radios
+                crom.append(randint(0, 5))  # cantidad entera (0-5)
             else:
                 crom.append(randint(0, 1))  # binario
         P.append(crom)
